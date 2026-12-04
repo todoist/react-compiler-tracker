@@ -101,7 +101,13 @@ When asked to create a pull request, follow this mandatory process:
 7. **Critical Requirements:**
     - Follow the exact template structure from `.github/PULL_REQUEST_TEMPLATE.md`.
     - Pay special attention to changelog format if it's parsed by automation.
-    - Include appropriate testing information (e.g., "Smoke tested", unit tests added).
+    - Include testing information a reviewer can act on, such as manual steps and what to check. For example:
+        - "Complete a recurring task; its next occurrence shows in Upcoming"
+        - "Send a sync request with a revoked token; it responds with 401"
+    - Don't list checks that CI or hooks already run, such as:
+        - "Smoke tested"
+        - "Unit tests pass"
+        - "Ran lint and type-check"
     - Add relevant labels. For the review label, use "🚢 Ship" for low-risk changes that CI and the author can verify alone, "👀 Show" for low-risk changes that benefit from a review after merging, and "🙋 Ask" for everything else.
     - Link related issues and PRs in the Reference section.
 
