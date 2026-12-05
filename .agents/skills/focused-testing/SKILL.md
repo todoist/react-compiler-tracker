@@ -36,7 +36,7 @@ Assert results callers depend on. An external request's contents can be a real c
 
 Avoid checks only for source text, compiler guarantees, framework mechanics, simple getters, or forwarding calls. Check the meaningful result that depends on them. A documented protocol value or default can itself be a contract.
 
-Use real local components when setup is small and reliable. Replace slow or external dependencies only where necessary. Avoid layers of mocks that mostly verify themselves. Keep test-only helpers out of production APIs.
+Use real local components when setup is small and reliable. Replace slow or external dependencies only where necessary. Avoid layers of mocks that mostly verify themselves. Follow stricter repository-specific testing rules, including any ban on mocking frameworks. Keep test-only helpers out of production APIs.
 
 ## Verify and stop
 
