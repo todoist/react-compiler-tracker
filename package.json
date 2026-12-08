@@ -58,9 +58,9 @@
     "dist/**"
   ],
   "devDependencies": {
-    "@babel/core": "7.29.16",
-    "@babel/preset-react": "7.29.7",
-    "@babel/preset-typescript": "7.29.16",
+    "@babel/core": "7.29.17",
+    "@babel/preset-react": "7.29.17",
+    "@babel/preset-typescript": "7.29.17",
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/exec": "7.1.0",
     "@semantic-release/git": "11.0.1",
