@@ -70,7 +70,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "lefthook": "2.2.4",
     "npm-run-all-next": "1.4.2",
-    "oxfmt": "0.80.0",
+    "oxfmt": "0.81.0",
     "oxlint": "1.95.0",
     "publint": "0.3.25",
     "rimraf": "6.1.4",
