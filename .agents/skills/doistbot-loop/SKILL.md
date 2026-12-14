@@ -136,6 +136,8 @@ For each finding, ask:
 - `dismiss`: speculative, incorrect, already handled, or not worth author attention
 - `nit`: optional polish; fix only when cheap and clearly beneficial
 
+For a request to change tests, apply `focused-testing` when available. Check the production path and existing tests. Dismiss a request for another case if an existing check catches the same fault. Cite that check. Challenge a proposed deletion if it loses protection. For a real gap, prefer extending the nearest suitable case.
+
 Fix only `address` findings. Omit `defer`, `dismiss`, and `nit` findings from the edit batch. When omitting a finding, say which finding is being omitted and why, either in the classification update or the final summary.
 
 When several fixes are possible, choose the smallest conservative fix that preserves existing ownership, safety, and behavior. Do not introduce custom wrappers, broad ownership changes, cross-cutting refactors, or clever abstractions just to satisfy a finding. If a finding can only be addressed with a larger redesign, defer it and explain the tradeoff instead of expanding the loop.
