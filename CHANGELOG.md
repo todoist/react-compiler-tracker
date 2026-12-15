@@ -1,3 +1,9 @@
+## [3.0.11](https://github.com/todoist/react-compiler-tracker/compare/v3.0.10...v3.0.11) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** update dependency glob to v15.0.3 ([#285](https://github.com/todoist/react-compiler-tracker/issues/285)) ([78d80c6](https://github.com/todoist/react-compiler-tracker/commit/78d80c6b61a3e654736341ce0382f69cf8a4f4a3))
+
 ## [3.0.10](https://github.com/todoist/react-compiler-tracker/compare/v3.0.9...v3.0.10) (2026-12-10)
 
 ### Bug Fixes
