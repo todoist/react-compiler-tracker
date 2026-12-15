@@ -48,7 +48,7 @@ test('displays projects from API', async () => {
 
 - **Mock at network level** - Use MSW, not function mocks on API modules
 - **No `mswServer.listen()` / `mswServer.close()`** - MSW is set up globally; use `mswServer.use()` for per-test overrides
-- **One assertion focus per test** - Each test should verify one behavior, though multiple `expect` calls for that behavior are fine
+- **One assertion focus per test** - Each test should verify one behavior, though multiple `expect` calls for that behavior are fine. Use named `test.each` rows for distinct cases with the same setup and action
 
 ## CI
 
