@@ -5,16 +5,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 import * as reactCompiler from './react-compiler.js'
 
-const RECORD_VERSION = 1
+const RECORD_VERSION = 2
 
 type FileErrors = {
-    CompileError?: number
-    CompileSkip?: number
-    PipelineError?: number
+    Error?: number
+    Warning?: number
+    Advice?: number
 }
 
 type Records = {
-    recordVersion: typeof RECORD_VERSION
+    recordVersion: number
     'react-compiler-version': string
     files: Record<string, FileErrors>
 }
@@ -115,4 +115,4 @@ function stage(recordsPath: string) {
     execSync(`git add ${recordsPath}`, { stdio: 'inherit' })
 }
 
-export { type ErrorChanges, type FileErrors, getErrorChanges, load, type Records, save, stage }
+export { type ErrorChanges, type FileErrors, getErrorChanges, load, RECORD_VERSION, type Records, save, stage }

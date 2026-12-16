@@ -3,19 +3,19 @@
 import { join, relative } from 'node:path'
 
 import { parseArgs } from './args.js'
-import * as babel from './babel.js'
 import { loadConfig } from './config.js'
+import * as oxc from './oxc.js'
+import * as reactCompiler from './react-compiler.js'
 import * as recordsFile from './records-file.js'
 import * as sourceFiles from './source-files.js'
 import { pluralize } from './utils.js'
 
-import type { Logger as ReactCompilerLogger } from 'babel-plugin-react-compiler'
+import type { CompilerError } from './oxc.js'
 import type { FileErrors } from './records-file.js'
 
 const compilerErrors: Map<string, FileErrors> = new Map()
 
 type ErrorDetailWithCount = {
-    kind: 'CompileError' | 'CompileSkip' | 'PipelineError'
     line: number | null
     reason: string
     count: number
@@ -23,47 +23,22 @@ type ErrorDetailWithCount = {
 
 const compilerErrorDetails: Map<string, Map<string, ErrorDetailWithCount>> = new Map()
 
-const customReactCompilerLogger: ReactCompilerLogger = {
-    logEvent: (filename, event) => {
-        if (!filename) return
+function onCompilerError(filePath: string, { severity, line, reason }: CompilerError) {
+    const relativePath = relative(process.cwd(), filePath)
 
-        const relativePath = relative(process.cwd(), filename)
+    const current = compilerErrors.get(relativePath) || {}
+    current[severity] = (current[severity] ?? 0) + 1
+    compilerErrors.set(relativePath, current)
 
-        if (event.kind === 'CompileError' || event.kind === 'CompileSkip' || event.kind === 'PipelineError') {
-            const current = compilerErrors.get(relativePath) || {}
-            current[event.kind] = (current[event.kind] ?? 0) + 1
-            compilerErrors.set(relativePath, current)
-
-            let line: number | null
-            let reason: string
-
-            if (event.kind === 'CompileError') {
-                // Use primaryLocation() for precise error location, fall back to fnLoc
-                // primaryLocation() may return a symbol (GeneratedSource), so check for object
-                const loc = event.detail.primaryLocation()
-                line = (loc && typeof loc === 'object' ? loc.start.line : null) ?? event.fnLoc?.start.line ?? null
-                reason = event.detail.reason
-            } else if (event.kind === 'CompileSkip') {
-                // CompileSkip has its own loc field for the precise location
-                line = event.loc?.start.line ?? event.fnLoc?.start.line ?? null
-                reason = event.reason
-            } else {
-                // PipelineError only has fnLoc
-                line = event.fnLoc?.start.line ?? null
-                reason = String(event.data)
-            }
-
-            const detailsMap = compilerErrorDetails.get(relativePath) || new Map()
-            const errorKey = `${line}|${reason}`
-            const existing = detailsMap.get(errorKey)
-            if (existing) {
-                existing.count += 1
-            } else {
-                detailsMap.set(errorKey, { kind: event.kind, line, reason, count: 1 })
-            }
-            compilerErrorDetails.set(relativePath, detailsMap)
-        }
-    },
+    const detailsMap = compilerErrorDetails.get(relativePath) || new Map()
+    const errorKey = `${line}|${reason}`
+    const existing = detailsMap.get(errorKey)
+    if (existing) {
+        existing.count += 1
+    } else {
+        detailsMap.set(errorKey, { line, reason, count: 1 })
+    }
+    compilerErrorDetails.set(relativePath, detailsMap)
 }
 
 main().catch(console.error)
@@ -142,13 +117,10 @@ async function runOverwriteRecords({
     console.log(`🔍 Checking all ${filePaths.length} source files for React Compiler errors and recreating records…`)
 
     //
-    // Compile files and update `compilerErrors` with `customReactCompilerLogger`
+    // Compile files and update `compilerErrors` with `onCompilerError`
     //
 
-    await babel.compileFiles({
-        filePaths,
-        customReactCompilerLogger: customReactCompilerLogger,
-    })
+    await oxc.compileFiles({ filePaths, onCompilerError })
 
     //
     // Overwrite records file
@@ -197,6 +169,8 @@ async function runStageRecords({
     showErrors: boolean
 }) {
     const records = recordsFile.load(recordsFilePath)
+    checkRecordsCompatibility({ records, recordsFilePath })
+
     const recordedFilePaths = records ? Object.keys(records.files) : []
     const { deleted: deletedFromRecords } = sourceFiles.partitionByExistence(recordedFilePaths)
 
@@ -226,15 +200,12 @@ async function runStageRecords({
     }
 
     //
-    // Compile only existing files and update `compilerErrors` with `customReactCompilerLogger`
+    // Compile only existing files and update `compilerErrors` with `onCompilerError`
     //
 
-    await babel.compileFiles({
-        filePaths: existingFilePaths,
-        customReactCompilerLogger: customReactCompilerLogger,
-    })
+    await oxc.compileFiles({ filePaths: existingFilePaths, onCompilerError })
 
-    checkErrorChanges({ filePaths: existingFilePaths, recordsFilePath, records, showErrors })
+    checkErrorChanges({ filePaths: existingFilePaths, records, showErrors })
 
     //
     // Update and stage records file (includes deleted files so they get removed from records)
@@ -272,6 +243,9 @@ async function runCheckFiles({
     recordsFilePath: string
     showErrors: boolean
 }) {
+    const records = recordsFile.load(recordsFilePath)
+    checkRecordsCompatibility({ records, recordsFilePath })
+
     if (!filePaths.length) {
         console.log('✅ No files to check')
         return
@@ -281,15 +255,12 @@ async function runCheckFiles({
     console.log(`🔍 Checking ${filePaths.length} ${fileWord} for React Compiler errors…`)
 
     //
-    // Compile files and update `compilerErrors` with `customReactCompilerLogger`
+    // Compile files and update `compilerErrors` with `onCompilerError`
     //
 
-    await babel.compileFiles({
-        filePaths: filePaths,
-        customReactCompilerLogger: customReactCompilerLogger,
-    })
+    await oxc.compileFiles({ filePaths, onCompilerError })
 
-    checkErrorChanges({ filePaths, recordsFilePath, showErrors })
+    checkErrorChanges({ filePaths, records, showErrors })
 
     console.log('✅ No new React Compiler errors in checked files')
 }
@@ -311,13 +282,10 @@ async function runCheckAllFiles({ sourceGlob, showErrors }: { sourceGlob: string
     console.log(`🔍 Checking all ${filePaths.length} source files for React Compiler errors…`)
 
     //
-    // Compile files and update `compilerErrors` with `customReactCompilerLogger`
+    // Compile files and update `compilerErrors` with `onCompilerError`
     //
 
-    await babel.compileFiles({
-        filePaths,
-        customReactCompilerLogger: customReactCompilerLogger,
-    })
+    await oxc.compileFiles({ filePaths, onCompilerError })
 
     //
     // Report error stats
@@ -361,22 +329,57 @@ function formatErrorDetails(filePaths?: string[]): string {
 }
 
 /**
+ * Records are only valid for the tracker format and compiler version that created them. Exit with
+ * an error explaining how to fix a mismatch, instead of reporting misleading error changes.
+ */
+function checkRecordsCompatibility({
+    records,
+    recordsFilePath,
+}: {
+    records: recordsFile.Records | null
+    recordsFilePath: string
+}) {
+    if (!records) {
+        return
+    }
+
+    if (records.recordVersion !== recordsFile.RECORD_VERSION) {
+        exitWithError(
+            `The records in ${recordsFilePath} were created by a different version of the tracker.\n\nRun the tracker with --overwrite to regenerate them.`,
+        )
+    }
+
+    const recordedVersion = records['react-compiler-version']
+    const installedVersion = reactCompiler.getVersion()
+
+    if (recordedVersion === installedVersion) {
+        return
+    }
+
+    const versions = `The records in ${recordsFilePath} were created with oxc-transform-react@${recordedVersion}, but oxc-transform-react@${installedVersion} is installed.`
+    const isUpgrade = installedVersion.localeCompare(recordedVersion, undefined, { numeric: true }) > 0
+
+    exitWithError(
+        isUpgrade
+            ? `${versions}\n\nRun the tracker with --overwrite to regenerate them.`
+            : `${versions}\n\nReinstall your dependencies and run the command again.`,
+    )
+}
+
+/**
  * Compare error changes between the existing records and errors captured during this session in `compilerErrors`.
  * If errors have increased, exit with an error message.
  * If errors have decreased, report the good news.
  */
 function checkErrorChanges({
     filePaths,
-    recordsFilePath,
-    records: providedRecords,
+    records,
     showErrors,
 }: {
     filePaths: string[]
-    recordsFilePath: string
-    records?: recordsFile.Records | null
+    records: recordsFile.Records | null
     showErrors: boolean
 }) {
-    const records = providedRecords ?? recordsFile.load(recordsFilePath)
     const { increases, decreases } = recordsFile.getErrorChanges({
         filePaths,
         existingRecords: records?.files ?? {},
@@ -413,8 +416,6 @@ function checkErrorChanges({
 
         exitWithError(errorMessage)
     }
-
-    return records
 }
 
 function exitWithWarning(message: string): never {

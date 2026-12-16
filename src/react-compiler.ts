@@ -1,14 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
 
 function getVersion() {
-    try {
-        const packageJsonPath = join(process.cwd(), 'package.json')
-        const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'))
-        return (packageJson.devDependencies['babel-plugin-react-compiler'] as string | undefined) ?? 'unknown'
-    } catch {
-        return 'unknown'
-    }
+    const { version } = require('oxc-transform-react/package.json') as { version: string }
+    return version
 }
 
 export { getVersion }

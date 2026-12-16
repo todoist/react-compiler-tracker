@@ -40,7 +40,7 @@
   },
   "homepage": "https://github.com/todoist/react-compiler-tracker#readme",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   },
   "devEngines": {
     "runtime": {
@@ -58,18 +58,14 @@
     "dist/**"
   ],
   "devDependencies": {
-    "@babel/core": "7.29.17",
-    "@babel/preset-react": "7.29.17",
-    "@babel/preset-typescript": "7.29.17",
     "@semantic-release/changelog": "7.0.0",
     "@semantic-release/exec": "7.1.0",
     "@semantic-release/git": "11.0.1",
     "@todoist/tsconfig": "2.0.2",
-    "@types/babel__core": "7.20.5",
     "@types/node": "26.6.12",
-    "babel-plugin-react-compiler": "1.0.0",
     "lefthook": "2.3.2",
     "npm-run-all-next": "1.4.2",
+    "oxc-transform-react": "0.163.0",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "publint": "0.3.25",
@@ -81,10 +77,7 @@
     "vitest": "5.1.2"
   },
   "peerDependencies": {
-    "@babel/core": "^7.26.0",
-    "@babel/preset-react": "^7.0.0",
-    "@babel/preset-typescript": "^7.0.0",
-    "babel-plugin-react-compiler": "^1.0.0"
+    "oxc-transform-react": ">=0.162.0"
   },
   "dependencies": {
     "glob": "15.0.3",
