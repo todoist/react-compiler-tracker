@@ -11,3 +11,14 @@ export function WithViolation({ showCount }: { showCount: boolean }) {
     }
     return <div>No count</div>
 }
+
+/**
+ * A component with syntax the React Compiler doesn't support, which Oxc reports as advice
+ */
+export function WithUnsupportedSyntax() {
+    try {
+        return <div />
+    } finally {
+        console.log('done')
+    }
+}

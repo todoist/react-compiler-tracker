@@ -1,6 +1,3 @@
 {
-    "name": "sample-project",
-    "devDependencies": {
-        "babel-plugin-react-compiler": "1.0.0"
-    }
+    "name": "sample-project"
 }

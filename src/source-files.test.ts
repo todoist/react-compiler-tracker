@@ -34,6 +34,7 @@ describe('getAll', () => {
         expect(glob.sync).toHaveBeenCalledWith('src/**/*.{js,jsx,ts,tsx}', {
             cwd: process.cwd(),
             absolute: false,
+            nodir: true,
         })
     })
 

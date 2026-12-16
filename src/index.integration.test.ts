@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -8,18 +9,27 @@ const fixtureDir = join(import.meta.dirname, '__fixtures__/sample-project')
 const recordsPath = join(fixtureDir, '.react-compiler.rec.json')
 const configPath = join(fixtureDir, '.react-compiler-tracker.config.json')
 
-function runCLI(args: string[] = [], cwd = fixtureDir): string {
+const { version: oxcVersion } = createRequire(import.meta.url)('oxc-transform-react/package.json') as {
+    version: string
+}
+
+function runCLIWithStatus(args: string[] = [], cwd = fixtureDir): { output: string; status: number } {
     const cliPath = join(import.meta.dirname, 'index.ts')
     try {
-        return execSync(`npm exec --no -- tsx ${cliPath} ${args.join(' ')} 2>&1`, {
+        const output = execSync(`npm exec --no -- tsx ${cliPath} ${args.join(' ')} 2>&1`, {
             cwd,
             encoding: 'utf8',
             stdio: ['pipe', 'pipe', 'pipe'],
         })
+        return { output, status: 0 }
     } catch (error) {
-        const execError = error as { stderr?: string; stdout?: string }
-        return execError.stderr || execError.stdout || ''
+        const execError = error as { status?: number; stderr?: string; stdout?: string }
+        return { output: execError.stderr || execError.stdout || '', status: execError.status ?? 1 }
     }
+}
+
+function runCLI(args: string[] = [], cwd = fixtureDir): string {
+    return runCLIWithStatus(args, cwd).output
 }
 
 describe('CLI', () => {
@@ -37,17 +47,17 @@ describe('CLI', () => {
             const output = runCLI()
 
             expect(output).toContain('🔍 Checking all 5 source files for React Compiler errors…')
-            expect(output).toContain('⚠️  Found 4 React Compiler issues across 2 files')
+            expect(output).toContain('⚠️  Found 5 React Compiler issues across 2 files')
             expect(existsSync(recordsPath)).toBe(false)
         })
 
         it('--show-errors works with default check-all', () => {
             const output = runCLI(['--show-errors'])
 
-            expect(output).toContain('Found 4 React Compiler issues')
+            expect(output).toContain('Found 5 React Compiler issues')
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
             expect(output).toContain('src/bad-component.tsx: Line 9: Hooks must always be called in a consistent order')
         })
     })
@@ -58,12 +68,21 @@ describe('CLI', () => {
 
             expect(output).toContain('🔍 Checking 2 files for React Compiler errors…')
             expect(output).toContain('React Compiler errors have increased in:')
-            expect(output).toContain('• src/bad-component.tsx: +1')
+            expect(output).toContain('• src/bad-component.tsx: +2')
             expect(output).toContain('• src/bad-hook.ts: +3')
             expect(output).toContain('Please fix the errors and run the command again.')
             expect(output).not.toContain('src/good-component.tsx')
             expect(output).not.toContain('src/good-hook.ts')
             expect(existsSync(recordsPath)).toBe(false)
+        })
+
+        it('warns only once when the records file contains invalid JSON', () => {
+            writeFileSync(recordsPath, '{')
+
+            const output = runCLI(['--check-files', 'src/bad-hook.ts'])
+
+            expect(output.match(/Failed to parse existing tracking file/g)).toHaveLength(1)
+            expect(output).toContain('• src/bad-hook.ts: +3')
         })
 
         it('errors when file does not exist', () => {
@@ -85,8 +104,8 @@ describe('CLI', () => {
 
             expect(output).toContain('React Compiler errors have increased')
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
         })
 
         it('--show-errors shows errors even when no increase', () => {
@@ -94,8 +113,8 @@ describe('CLI', () => {
             const output = runCLI(['--check-files', '--show-errors', 'src/bad-hook.ts'])
 
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
             expect(output).not.toContain('React Compiler errors have increased')
             expect(output).toContain('✅ No new React Compiler errors')
         })
@@ -107,18 +126,19 @@ describe('CLI', () => {
 
             expect(output).toContain('🔍 Checking all 5 source files for React Compiler errors and recreating records…')
             expect(output).toContain(
-                '✅ Records saved to .react-compiler.rec.json. Found 4 total React Compiler issues across 2 files',
+                '✅ Records saved to .react-compiler.rec.json. Found 5 total React Compiler issues across 2 files',
             )
 
             const records = JSON.parse(readFileSync(recordsPath, 'utf8'))
-            expect(records.recordVersion).toBe(1)
-            expect(records['react-compiler-version']).toBe('1.0.0')
+            expect(records.recordVersion).toBe(2)
+            expect(records['react-compiler-version']).toBe(oxcVersion)
             expect(records.files).toEqual({
                 'src/bad-component.tsx': {
-                    CompileError: 1,
+                    Error: 1,
+                    Advice: 1,
                 },
                 'src/bad-hook.ts': {
-                    CompileError: 3,
+                    Error: 3,
                 },
             })
         })
@@ -128,8 +148,8 @@ describe('CLI', () => {
 
             expect(output).toContain('Records saved to')
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
             expect(output).toContain('src/bad-component.tsx: Line 9: Hooks must always be called in a consistent order')
         })
     })
@@ -146,7 +166,7 @@ describe('CLI', () => {
 
             expect(output).toContain('🔍 Checking 2 files for React Compiler errors and updating records…')
             expect(output).toContain('React Compiler errors have increased in:')
-            expect(output).toContain('• src/bad-component.tsx: +1')
+            expect(output).toContain('• src/bad-component.tsx: +2')
             expect(output).toContain('• src/bad-hook.ts: +3')
         })
 
@@ -155,8 +175,8 @@ describe('CLI', () => {
 
             expect(output).toContain('React Compiler errors have increased')
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
         })
 
         it('--stage-record-file --show-errors shows errors even when no increase', () => {
@@ -164,8 +184,8 @@ describe('CLI', () => {
             const output = runCLI(['--stage-record-file', '--show-errors', 'src/bad-hook.ts'])
 
             expect(output).toContain('Errors:')
-            expect(output).toContain('src/bad-hook.ts: Line 9: Cannot access refs during render (x2)')
-            expect(output).toContain('src/bad-hook.ts: Line 10: Cannot access refs during render')
+            expect(output).toContain('src/bad-hook.ts: Line 12: Cannot access refs during render (x2)')
+            expect(output).toContain('src/bad-hook.ts: Line 13: Cannot access refs during render')
             expect(output).not.toContain('React Compiler errors have increased')
         })
 
@@ -188,12 +208,12 @@ describe('CLI', () => {
 
             // Manually add a fake entry to records simulating a previously tracked file
             let records = JSON.parse(readFileSync(recordsPath, 'utf8'))
-            records.files['src/deleted-file.tsx'] = { CompileError: 2 }
+            records.files['src/deleted-file.tsx'] = { Error: 2 }
             writeFileSync(recordsPath, JSON.stringify(records, null, 2))
 
             // Verify the fake entry is in records
             records = JSON.parse(readFileSync(recordsPath, 'utf8'))
-            expect(records.files['src/deleted-file.tsx']).toEqual({ CompileError: 2 })
+            expect(records.files['src/deleted-file.tsx']).toEqual({ Error: 2 })
 
             // Run --stage-record-file WITHOUT the deleted file in arguments
             // (simulating lint-staged which doesn't pass deleted files)
@@ -224,6 +244,57 @@ describe('CLI', () => {
             // Should show clear message when no existing files
             expect(output).toContain('📁 No existing files to check.')
             expect(output).not.toContain('File not found')
+        })
+    })
+
+    describe('records compatibility', () => {
+        it.each([
+            {
+                name: 'records from an older version of the tracker',
+                records: { recordVersion: 1, 'react-compiler-version': '1.0.0' },
+                expected: 'were created by a different version of the tracker',
+                fix: 'Run the tracker with --overwrite',
+            },
+            {
+                name: 'records from an older Oxc version',
+                records: { recordVersion: 2, 'react-compiler-version': '0.1.0' },
+                expected: `created with oxc-transform-react@0.1.0, but oxc-transform-react@${oxcVersion} is installed`,
+                fix: 'Run the tracker with --overwrite',
+            },
+            {
+                name: 'records from a newer Oxc version',
+                records: { recordVersion: 2, 'react-compiler-version': '999.0.0' },
+                expected: `created with oxc-transform-react@999.0.0, but oxc-transform-react@${oxcVersion} is installed`,
+                fix: 'Reinstall your dependencies',
+            },
+        ])('stops on $name', ({ records, expected, fix }) => {
+            const recordsContent = JSON.stringify({ ...records, files: { 'src/bad-hook.ts': { Error: 3 } } })
+            writeFileSync(recordsPath, recordsContent)
+
+            for (const command of ['--check-files', '--stage-record-file']) {
+                const { output, status } = runCLIWithStatus([command, 'src/bad-hook.ts'])
+
+                expect(status).toBe(1)
+                expect(output).toContain(expected)
+                expect(output).toContain(fix)
+                expect(output).not.toContain('Checking 1 file')
+            }
+
+            expect(readFileSync(recordsPath, 'utf8')).toBe(recordsContent)
+        })
+
+        it('regenerates incompatible records with --overwrite', () => {
+            writeFileSync(
+                recordsPath,
+                JSON.stringify({ recordVersion: 1, 'react-compiler-version': '1.0.0', files: {} }),
+            )
+
+            runCLI(['--overwrite'])
+
+            const records = JSON.parse(readFileSync(recordsPath, 'utf8'))
+            expect(records.recordVersion).toBe(2)
+            expect(records['react-compiler-version']).toBe(oxcVersion)
+            expect(runCLIWithStatus(['--check-files', 'src/bad-hook.ts']).status).toBe(0)
         })
     })
 
@@ -260,10 +331,11 @@ describe('CLI', () => {
                 const records = JSON.parse(readFileSync(customRecordsPath, 'utf8'))
                 expect(records.files).toEqual({
                     'src/bad-component.tsx': {
-                        CompileError: 1,
+                        Error: 1,
+                        Advice: 1,
                     },
                     'src/bad-hook.ts': {
-                        CompileError: 3,
+                        Error: 3,
                     },
                 })
             } finally {

@@ -9,7 +9,7 @@ vi.mock('node:fs', () => ({
 }))
 
 vi.mock('./react-compiler.js', () => ({
-    getVersion: vi.fn<() => string>(() => '1.0.0'),
+    getVersion: vi.fn<() => string>(() => '0.163.0'),
 }))
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -33,10 +33,10 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/index.ts': { CompileError: 1 },
+                'src/index.ts': { Error: 1 },
             },
             newRecords: {
-                'src/index.ts': { CompileError: 3 },
+                'src/index.ts': { Error: 3 },
             },
         })
 
@@ -47,10 +47,10 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/index.ts': { CompileError: 5 },
+                'src/index.ts': { Error: 5 },
             },
             newRecords: {
-                'src/index.ts': { CompileError: 2 },
+                'src/index.ts': { Error: 2 },
             },
         })
 
@@ -62,7 +62,7 @@ describe('getErrorChanges', () => {
             filePaths: ['src/index.ts'],
             existingRecords: {},
             newRecords: {
-                'src/index.ts': { CompileError: 2 },
+                'src/index.ts': { Error: 2 },
             },
         })
 
@@ -73,7 +73,7 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/index.ts': { CompileError: 3, CompileSkip: 2 },
+                'src/index.ts': { Error: 3, Warning: 2 },
             },
             newRecords: {},
         })
@@ -85,10 +85,10 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/index.ts': { CompileError: 1, CompileSkip: 1 },
+                'src/index.ts': { Error: 1, Warning: 1 },
             },
             newRecords: {
-                'src/index.ts': { CompileError: 2, CompileSkip: 2, PipelineError: 1 },
+                'src/index.ts': { Error: 2, Warning: 2, Advice: 1 },
             },
         })
 
@@ -99,10 +99,10 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/other.ts': { CompileError: 0 },
+                'src/other.ts': { Error: 0 },
             },
             newRecords: {
-                'src/other.ts': { CompileError: 5 },
+                'src/other.ts': { Error: 5 },
             },
         })
 
@@ -113,10 +113,10 @@ describe('getErrorChanges', () => {
         const result = getErrorChanges({
             filePaths: ['src/index.ts'],
             existingRecords: {
-                'src/index.ts': { CompileError: 2 },
+                'src/index.ts': { Error: 2 },
             },
             newRecords: {
-                'src/index.ts': { CompileError: 2 },
+                'src/index.ts': { Error: 2 },
             },
         })
 
@@ -136,9 +136,9 @@ describe('load', () => {
 
     it('returns parsed records when file exists and is valid JSON', () => {
         const records = {
-            recordVersion: 1,
-            'react-compiler-version': '1.0.0',
-            files: { 'src/index.ts': { CompileError: 1 } },
+            recordVersion: 2,
+            'react-compiler-version': '0.163.0',
+            files: { 'src/index.ts': { Error: 1 } },
         }
         vi.mocked(existsSync).mockReturnValue(true)
         vi.mocked(readFileSync).mockReturnValue(JSON.stringify(records))
@@ -169,8 +169,8 @@ describe('save', () => {
             filePaths: ['src/b.ts', 'src/a.ts'],
             recordsPath: '/path/to/records.json',
             compilerErrors: {
-                'src/b.ts': { CompileError: 1 },
-                'src/a.ts': { CompileError: 2 },
+                'src/b.ts': { Error: 1 },
+                'src/a.ts': { Error: 2 },
             },
             records: null,
         })
@@ -179,11 +179,11 @@ describe('save', () => {
             '/path/to/records.json',
             JSON.stringify(
                 {
-                    recordVersion: 1,
-                    'react-compiler-version': '1.0.0',
+                    recordVersion: 2,
+                    'react-compiler-version': '0.163.0',
                     files: {
-                        'src/a.ts': { CompileError: 2 },
-                        'src/b.ts': { CompileError: 1 },
+                        'src/a.ts': { Error: 2 },
+                        'src/b.ts': { Error: 1 },
                     },
                 },
                 null,
@@ -197,17 +197,17 @@ describe('save', () => {
             filePaths: ['src/index.ts'],
             recordsPath: '/path/to/records.json',
             compilerErrors: {
-                'src/index.ts': { CompileError: 0 },
+                'src/index.ts': { Error: 0 },
             },
-            records: { 'src/index.ts': { CompileError: 1 } },
+            records: { 'src/index.ts': { Error: 1 } },
         })
 
         expect(writeFileSync).toHaveBeenCalledWith(
             '/path/to/records.json',
             JSON.stringify(
                 {
-                    recordVersion: 1,
-                    'react-compiler-version': '1.0.0',
+                    recordVersion: 2,
+                    'react-compiler-version': '0.163.0',
                     files: {},
                 },
                 null,
@@ -221,20 +221,20 @@ describe('save', () => {
             filePaths: ['src/new.ts'],
             recordsPath: '/path/to/records.json',
             compilerErrors: {
-                'src/new.ts': { CompileError: 1 },
+                'src/new.ts': { Error: 1 },
             },
-            records: { 'src/existing.ts': { CompileError: 2 } },
+            records: { 'src/existing.ts': { Error: 2 } },
         })
 
         expect(writeFileSync).toHaveBeenCalledWith(
             '/path/to/records.json',
             JSON.stringify(
                 {
-                    recordVersion: 1,
-                    'react-compiler-version': '1.0.0',
+                    recordVersion: 2,
+                    'react-compiler-version': '0.163.0',
                     files: {
-                        'src/existing.ts': { CompileError: 2 },
-                        'src/new.ts': { CompileError: 1 },
+                        'src/existing.ts': { Error: 2 },
+                        'src/new.ts': { Error: 1 },
                     },
                 },
                 null,

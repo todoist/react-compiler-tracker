@@ -11,13 +11,9 @@ Inspired by [esplint](https://github.com/hjylewis/esplint) and [react-compiler-m
 
 ## Prerequisites
 
-This tool compiles your source files with Babel and the React Compiler, using the ones installed in your project so that the violations it reports match the ones your own build produces. Install them if you don't have them already:
+This tool compiles your source files with [Oxc's React Compiler](https://www.npmjs.com/package/oxc-transform-react), using the version installed in your project so that the violations it reports match the ones your own build produces. It's a peer dependency and requires `oxc-transform-react` 0.162.0 or newer.
 
-```bash
-npm install --save-dev babel-plugin-react-compiler @babel/core@^7.26.0 @babel/preset-react@^7 @babel/preset-typescript@^7
-```
-
-Babel 8 is not supported yet, as `babel-plugin-react-compiler` reports violations for valid code when running on it.
+The records file stores the `oxc-transform-react` version that created it. When the installed version doesn't match, the tool stops and tells you how to fix it: regenerate the records with `--overwrite` after an upgrade, or reinstall your dependencies if your local install is out of date. The same applies to records created by an older version of this tool.
 
 ## Installation
 
