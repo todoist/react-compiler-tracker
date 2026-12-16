@@ -24,7 +24,9 @@ function getLineStarts(source: Buffer) {
         if (byte === 0x0a) {
             lineStarts.push(i + 1)
         } else if (byte === 0x0d) {
-            if (source[i + 1] === 0x0a) i++
+            if (source[i + 1] === 0x0a) {
+                i++
+            }
             lineStarts.push(i + 1)
         } else if (byte === 0xe2 && source[i + 1] === 0x80 && (source[i + 2] === 0xa8 || source[i + 2] === 0xa9)) {
             i += 2
@@ -39,8 +41,11 @@ function getLine(lineStarts: number[], offset: number) {
     let high = lineStarts.length
     while (low < high) {
         const mid = (low + high) >>> 1
-        if (lineStarts[mid]! <= offset) low = mid + 1
-        else high = mid
+        if (lineStarts[mid]! <= offset) {
+            low = mid + 1
+        } else {
+            high = mid
+        }
     }
     return low
 }
@@ -54,7 +59,9 @@ async function compileFileWithOxc(filePath: string, onCompilerError: OnCompilerE
     let lineStarts: number[] | undefined
     for (const error of errors) {
         // Skip parser and JSX transform diagnostics, which Oxc returns in the same list
-        if (error.code?.scope !== 'react-compiler') continue
+        if (error.code?.scope !== 'react-compiler') {
+            continue
+        }
 
         const offset = error.labels[0]?.start
         onCompilerError(filePath, {

@@ -339,7 +339,9 @@ function checkRecordsCompatibility({
     records: recordsFile.Records | null
     recordsFilePath: string
 }) {
-    if (!records) return
+    if (!records) {
+        return
+    }
 
     if (records.recordVersion !== recordsFile.RECORD_VERSION) {
         exitWithError(
@@ -350,7 +352,9 @@ function checkRecordsCompatibility({
     const recordedVersion = records['react-compiler-version']
     const installedVersion = reactCompiler.getVersion()
 
-    if (recordedVersion === installedVersion) return
+    if (recordedVersion === installedVersion) {
+        return
+    }
 
     const versions = `The records in ${recordsFilePath} were created with oxc-transform-react@${recordedVersion}, but oxc-transform-react@${installedVersion} is installed.`
     const isUpgrade = installedVersion.localeCompare(recordedVersion, undefined, { numeric: true }) > 0

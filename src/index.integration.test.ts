@@ -272,12 +272,15 @@ describe('CLI', () => {
             writeFileSync(recordsPath, recordsContent)
 
             for (const command of ['--check-files', '--stage-record-file']) {
-                const { output, status } = runCLIWithStatus([command, 'src/bad-hook.ts'])
+                for (const files of [['src/bad-hook.ts'], []]) {
+                    const { output, status } = runCLIWithStatus([command, ...files])
 
-                expect(status).toBe(1)
-                expect(output).toContain(expected)
-                expect(output).toContain(fix)
-                expect(output).not.toContain('Checking 1 file')
+                    expect(status).toBe(1)
+                    expect(output).toContain(expected)
+                    expect(output).toContain(fix)
+                    expect(output).not.toContain('Checking 1 file')
+                    expect(output).not.toContain('No files to check')
+                }
             }
 
             expect(readFileSync(recordsPath, 'utf8')).toBe(recordsContent)
