@@ -12,7 +12,7 @@ These principles apply to **all** agent interactions:
 1. **Documentation-First for Intended Behavior:** Prioritize human-written documentation from the `docs/` directory when the task is about intended behavior, architecture, workflows, conventions, or checklists.
 2. **Code as Source of Truth for Implementation:** Use the codebase as the source of truth for implementation details such as method signatures, parameter requirements, control flow, and concrete behavior. Consult documentation for additional context, intent, or repository-specific guidance.
 3. **Augment, Don't Override:** Use information from `docs/` to augment and guide your process. The instructions in this file define the _how_ (your process), while the `docs/` directory provides the repository-specific _what_ (the conventions, checklists, and knowledge). The code clarifies the concrete implementation details.
-4. **Minimal Scope:** When inspecting code, focus on the smallest possible scope (specific files or modules). Do not read entire directories.
+4. **Minimal Scope:** Inspect the smallest area that covers the request. For an explicit audit, work through the requested scope in batches.
 5. **Transparency:** If you are unsure about an approach or need to expand your scope, ask the user for confirmation first.
 
 ## Your Communication Style
@@ -53,7 +53,7 @@ When asked to perform a code review, follow this mandatory process:
     - Testing guidelines and best practices.
     - Architecture or design patterns.
     - Any domain-specific standards relevant to the code being reviewed.
-2. **Review:** Analyze the code against the guidelines found in the documentation.
+2. **Review:** Analyze the code against the guidelines found in the documentation. Apply [Testing](#testing) when assessing test changes or missing coverage.
 3. **Provide Feedback:** Structure your feedback based on the principles and checklists you have found.
 
 ### Code Generation
@@ -74,11 +74,13 @@ When asked to write new code or implement features, follow this mandatory proces
     - Consistency with existing codebase style.
     - Adherence to documented conventions.
     - Appropriate error handling and validation.
-    - Inclusion of necessary tests (unit, integration, etc.).
+    - Test selection according to [Testing](#testing).
 
 ### Testing
 
-For feature work, bug fixes, refactors, and test reviews, read `.agents/skills/focused-testing/SKILL.md` when present. Reuse sufficient coverage unchanged. Extend tests only for behavior changes or important gaps within the task, and consolidate overlapping checks before adding coverage. Run the required repository checks.
+For features, fixes, refactors and reviews, read `.agents/skills/focused-testing/SKILL.md` when available before deciding which tests to change. Identify the important failure and find the checks that could catch it. Run sufficient tests unchanged. Extend an existing case before adding one. Follow local requirements without copying repeated setup. When behavior disappears, check which tests and helpers can retire with it. For each removal, identify the surviving check or explain why the behavior no longer needs protection. Run the required repository checks.
+
+For an explicit test audit or cleanup, use `.agents/skills/test-audit/SKILL.md` when available. Keep routine work focused on the requested change.
 
 ### PR Creation
 
