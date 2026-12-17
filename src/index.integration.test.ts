@@ -3,7 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const fixtureDir = join(import.meta.dirname, '__fixtures__/sample-project')
 const recordsPath = join(fixtureDir, '.react-compiler.rec.json')
@@ -244,6 +244,30 @@ describe('CLI', () => {
             // Should show clear message when no existing files
             expect(output).toContain('📁 No existing files to check.')
             expect(output).not.toContain('File not found')
+        })
+    })
+
+    describe('unsupported Oxc version', () => {
+        afterEach(() => {
+            vi.unstubAllEnvs()
+        })
+
+        it('stops every command and leaves records untouched', () => {
+            const records = JSON.stringify({ recordVersion: 2, 'react-compiler-version': '0.158.0', files: {} })
+            writeFileSync(recordsPath, records)
+            vi.stubEnv(
+                'NODE_OPTIONS',
+                `--require ${join(import.meta.dirname, '__fixtures__/unsupported-oxc-preload.cjs')}`,
+            )
+
+            for (const args of [['--overwrite'], ['--check-files', 'src/bad-hook.ts'], ['--stage-record-file'], []]) {
+                const { output, status } = runCLIWithStatus(args)
+
+                expect(status).toBe(1)
+                expect(output).toContain('oxc-transform-react@0.158.0 is installed')
+                expect(output).toContain('Upgrade oxc-transform-react to 0.162.0 or newer')
+                expect(readFileSync(recordsPath, 'utf8')).toBe(records)
+            }
         })
     })
 

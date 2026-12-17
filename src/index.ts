@@ -2,6 +2,8 @@
 
 import { join, relative } from 'node:path'
 
+import semver from 'semver'
+
 import { parseArgs } from './args.js'
 import { loadConfig } from './config.js'
 import * as oxc from './oxc.js'
@@ -48,6 +50,14 @@ async function main() {
     const { command, filePaths: filePathParams, showErrors } = parseArgs(process.argv.slice(2))
 
     try {
+        const installedVersion = reactCompiler.getVersion()
+
+        if (!reactCompiler.isSupportedVersion(installedVersion)) {
+            exitWithError(
+                `oxc-transform-react@${installedVersion} is installed. Upgrade oxc-transform-react to ${reactCompiler.MIN_OXC_VERSION} or newer.`,
+            )
+        }
+
         switch (command) {
             case 'stage-record-file': {
                 const filePaths = sourceFiles.filterByGlob({
@@ -357,7 +367,7 @@ function checkRecordsCompatibility({
     }
 
     const versions = `The records in ${recordsFilePath} were created with oxc-transform-react@${recordedVersion}, but oxc-transform-react@${installedVersion} is installed.`
-    const isUpgrade = installedVersion.localeCompare(recordedVersion, undefined, { numeric: true }) > 0
+    const isUpgrade = semver.gt(installedVersion, recordedVersion)
 
     exitWithError(
         isUpgrade
