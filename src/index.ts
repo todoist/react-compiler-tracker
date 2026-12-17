@@ -2,6 +2,8 @@
 
 import { join, relative } from 'node:path'
 
+import semver from 'semver'
+
 import { parseArgs } from './args.js'
 import { loadConfig } from './config.js'
 import * as oxc from './oxc.js'
@@ -364,7 +366,7 @@ function checkRecordsCompatibility({
     }
 
     const versions = `The records in ${recordsFilePath} were created with oxc-transform-react@${recordedVersion}, but oxc-transform-react@${installedVersion} is installed.`
-    const isUpgrade = installedVersion.localeCompare(recordedVersion, undefined, { numeric: true }) > 0
+    const isUpgrade = semver.gt(installedVersion, recordedVersion)
 
     exitWithError(
         isUpgrade
