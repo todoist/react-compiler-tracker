@@ -359,7 +359,7 @@ function checkRecordsCompatibility({
         )
     }
 
-    const recordedVersion = records['react-compiler-version']
+    const recordedVersion = records.compilerVersion
     const installedVersion = reactCompiler.getVersion()
 
     if (recordedVersion === installedVersion) {

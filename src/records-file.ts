@@ -15,7 +15,7 @@ type FileErrors = {
 
 type Records = {
     recordVersion: number
-    'react-compiler-version': string
+    compilerVersion: string
     files: Record<string, FileErrors>
 }
 
@@ -100,7 +100,7 @@ function save({
 
     const recordsFile: Records = {
         recordVersion: RECORD_VERSION,
-        'react-compiler-version': reactCompiler.getVersion(),
+        compilerVersion: reactCompiler.getVersion(),
         files: Object.fromEntries(
             Object.entries(newFileRecords)
                 // oxlint-disable-next-line unicorn/no-array-sort

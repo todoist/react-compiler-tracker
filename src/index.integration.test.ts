@@ -131,7 +131,7 @@ describe('CLI', () => {
 
             const records = JSON.parse(readFileSync(recordsPath, 'utf8'))
             expect(records.recordVersion).toBe(2)
-            expect(records['react-compiler-version']).toBe(oxcVersion)
+            expect(records.compilerVersion).toBe(oxcVersion)
             expect(records.files).toEqual({
                 'src/bad-component.tsx': {
                     Error: 1,
@@ -253,7 +253,7 @@ describe('CLI', () => {
         })
 
         it('stops every command and leaves records untouched', () => {
-            const records = JSON.stringify({ recordVersion: 2, 'react-compiler-version': '0.158.0', files: {} })
+            const records = JSON.stringify({ recordVersion: 2, compilerVersion: '0.158.0', files: {} })
             writeFileSync(recordsPath, records)
             vi.stubEnv(
                 'NODE_OPTIONS',
@@ -281,13 +281,13 @@ describe('CLI', () => {
             },
             {
                 name: 'records from an older Oxc version',
-                records: { recordVersion: 2, 'react-compiler-version': '0.1.0' },
+                records: { recordVersion: 2, compilerVersion: '0.1.0' },
                 expected: `created with oxc-transform-react@0.1.0, but oxc-transform-react@${oxcVersion} is installed`,
                 fix: 'Run the tracker with --overwrite',
             },
             {
                 name: 'records from a newer Oxc version',
-                records: { recordVersion: 2, 'react-compiler-version': '999.0.0' },
+                records: { recordVersion: 2, compilerVersion: '999.0.0' },
                 expected: `created with oxc-transform-react@999.0.0, but oxc-transform-react@${oxcVersion} is installed`,
                 fix: 'Reinstall your dependencies',
             },
@@ -320,7 +320,7 @@ describe('CLI', () => {
 
             const records = JSON.parse(readFileSync(recordsPath, 'utf8'))
             expect(records.recordVersion).toBe(2)
-            expect(records['react-compiler-version']).toBe(oxcVersion)
+            expect(records.compilerVersion).toBe(oxcVersion)
             expect(runCLIWithStatus(['--check-files', 'src/bad-hook.ts']).status).toBe(0)
         })
     })

@@ -137,7 +137,7 @@ describe('load', () => {
     it('returns parsed records when file exists and is valid JSON', () => {
         const records = {
             recordVersion: 2,
-            'react-compiler-version': '0.163.0',
+            compilerVersion: '0.163.0',
             files: { 'src/index.ts': { Error: 1 } },
         }
         vi.mocked(existsSync).mockReturnValue(true)
@@ -180,7 +180,7 @@ describe('save', () => {
             JSON.stringify(
                 {
                     recordVersion: 2,
-                    'react-compiler-version': '0.163.0',
+                    compilerVersion: '0.163.0',
                     files: {
                         'src/a.ts': { Error: 2 },
                         'src/b.ts': { Error: 1 },
@@ -207,7 +207,7 @@ describe('save', () => {
             JSON.stringify(
                 {
                     recordVersion: 2,
-                    'react-compiler-version': '0.163.0',
+                    compilerVersion: '0.163.0',
                     files: {},
                 },
                 null,
@@ -231,7 +231,7 @@ describe('save', () => {
             JSON.stringify(
                 {
                     recordVersion: 2,
-                    'react-compiler-version': '0.163.0',
+                    compilerVersion: '0.163.0',
                     files: {
                         'src/existing.ts': { Error: 2 },
                         'src/new.ts': { Error: 1 },
