@@ -44,6 +44,13 @@ function onCompilerError(filePath: string, { severity, line, reason }: CompilerE
 main().catch(console.error)
 
 async function main() {
+    const installedVersion = reactCompiler.getVersion()
+    if (!reactCompiler.isSupportedVersion(installedVersion)) {
+        exitWithError(
+            `oxc-transform-react@${installedVersion} is installed, but the tracker requires ${reactCompiler.MIN_OXC_VERSION} or newer.\n\nUpgrade oxc-transform-react to ${reactCompiler.MIN_OXC_VERSION} or newer.`,
+        )
+    }
+
     const config = loadConfig()
     const { command, filePaths: filePathParams, showErrors } = parseArgs(process.argv.slice(2))
 
