@@ -47,7 +47,7 @@ async function main() {
     const installedVersion = reactCompiler.getVersion()
     if (!reactCompiler.isSupportedVersion(installedVersion)) {
         exitWithError(
-            `oxc-transform-react@${installedVersion} is installed, but the tracker requires ${reactCompiler.MIN_OXC_VERSION} or newer.\n\nUpgrade oxc-transform-react to ${reactCompiler.MIN_OXC_VERSION} or newer.`,
+            `oxc-transform-react@${installedVersion} is installed. Upgrade oxc-transform-react to ${reactCompiler.MIN_OXC_VERSION} or newer.`,
         )
     }
 
