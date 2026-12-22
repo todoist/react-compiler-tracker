@@ -1,3 +1,9 @@
+## [3.0.14](https://github.com/todoist/react-compiler-tracker/compare/v3.0.13...v3.0.14) (2026-12-22)
+
+### Bug Fixes
+
+* **deps:** update dependency minimatch to v11.0.13 ([#301](https://github.com/todoist/react-compiler-tracker/issues/301)) ([b8c87ef](https://github.com/todoist/react-compiler-tracker/commit/b8c87efed142992fcb2fcc566ead5bde15cbd1a7))
+
 ## [3.0.13](https://github.com/todoist/react-compiler-tracker/compare/v3.0.12...v3.0.13) (2026-12-22)
 
 ### Bug Fixes
