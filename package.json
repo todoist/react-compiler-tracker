@@ -88,6 +88,6 @@
   },
   "dependencies": {
     "glob": "15.0.8",
-    "minimatch": "11.0.13"
+    "minimatch": "11.0.17"
   }
 }
